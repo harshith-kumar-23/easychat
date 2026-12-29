@@ -1,0 +1,51 @@
+{
+  "rewrites": [
+    {
+      "source": "/state",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/state"
+    },
+    {
+      "source": "/login",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/login"
+    },
+    {
+      "source": "/logout",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/logout"
+    },
+    {
+      "source": "/file/:id",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/file/:id"
+    },
+    {
+      "source": "/answer",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/answer"
+    },
+    {
+      "source": "/post",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/post"
+    },
+    {
+      "source": "/delete",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/delete"
+    },
+    {
+      "source": "/upload",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/upload"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
+}
