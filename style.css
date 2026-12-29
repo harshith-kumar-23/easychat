@@ -97,3 +97,14 @@ dialog:has(.challenge){width:min(660px,96vw);max-height:92dvh;overflow-y:auto}
 .solution{background:#f4f0ff;border-radius:14px;padding:18px;margin-top:16px}
 .solution p:last-child{margin-bottom:0}
 @media(max-width:550px){dialog:has(.challenge){padding:18px}.challenge .choice{padding:10px}.challenge h3{font-size:20px}}
+.intro{margin:12px 0 18px;max-width:780px}
+.shared{background:#eee9ff;border-radius:14px;padding:15px 20px;margin-bottom:18px}
+.shared summary{cursor:pointer;font-weight:600;color:#5833b7}
+.filters{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:10px;margin-bottom:16px}
+.filters>*{min-width:0}
+.results{margin-top:20px}.results select{width:auto;font-size:14px}
+.listings article{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.listings .row,.listings a{width:100%}.listings .row span,.listings p{margin:0}
+.listings a{margin-top:auto}.listings strong{font-size:14px}.match{color:#127259}.verify{color:#805109}.soon{color:#b23619;font-weight:600}
+#discover [hidden]{display:none}#discover .check{margin:4px 0}
+@media(max-width:850px){.filters{grid-template-columns:1fr 1fr}.filters>*{font-size:14px;padding:8px}.results select{max-width:100%}.listings{grid-template-columns:1fr}}

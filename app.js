@@ -71,7 +71,7 @@ function render(){
  <div class="wrap"><nav>${pages.map(p=>`<button class="${p===page?'active':''}" data-page="${p}">${icon(p)}${p}</button>`).join('')}</nav><section id="content"></section></div>`
  const content=$('#content')
  if(page==='Home'){
- const help=['Organize notes by course and share files with your class.','Ask a question or post an update for everyone.','Add exam dates, venues, and registration deadlines.','Share internships, jobs, and application links.']
+ const help=['Organize notes by course and share files with your class.','Ask a question or post an update for everyone.','Add exam dates, venues, and registration deadlines.','Find hackathons and internships for the 2029 batch.']
  content.innerHTML=`<div class="banner"><div><span class="eyebrow">CLASS WORKSPACE</span><h1>Your class, <em>in one place.</em></h1><p>Find notes by course, see what’s due next, and catch up with classmates without scrolling through old messages.</p>
  <button class="primary" data-page="Courses">${icon('Courses')} Browse notes</button> <button class="secondary" data-page="Class chat">${icon('Class chat')} Class chat</button></div><img src="/friends.png" alt=""></div>
  <div class="daily row"><div><h3>${icon('DailyMunch')} DailyMunch</h3><p>${state.choice===undefined?challengeFor(state.day).title:'You’ve finished today’s challenge.'}</p></div><button class="primary" data-page="DailyMunch">${state.choice===undefined?'Solve challenge':'Review answer'}</button></div>
@@ -79,6 +79,7 @@ function render(){
  }else if(page==='DailyMunch')content.innerHTML='<article>'+quiz()+'</article>'
  else if(course){
  content.innerHTML=`${go('Courses','All courses')}<div class="row"><h1>${esc(course.title)}</h1><button class="primary" data-upload>${icon('plus')} Upload notes</button></div><div class="list">${cards(get(['note']).filter(n=>n.course===course.id),'No notes yet. Upload the first file.')}</div>`
+ }else if(page==='Opportunities'){opportunities(content).catch(fail)
  }else if(page==='Class chat'){
  content.innerHTML=`<h1>Class chat</h1><div class="list" id="messages">${messages()}</div><form id="chat" class="chat"><input name="body" aria-label="Message" placeholder="Message your class…" maxlength="2000" required><button class="primary">Send</button></form>`
  }else{
@@ -206,3 +207,58 @@ setInterval(async()=>{
 refresh(true).catch(fail)
 
 
+
+async function opportunities(content){
+ const k=kinds.Opportunities,shared=upcoming(k),past=get(k).filter(p=>stamp(p)<Date.now())
+ content.innerHTML=`<div class="row"><h1>Opportunities</h1><button class="primary" data-add>+ Share with class</button></div>
+ <p class="intro">Explore hackathons and internships worldwide for the 2029 batch. Check the organizer’s location, degree and work eligibility rules before applying.</p>
+ <details class="shared" ${shared.length?'open':''}><summary>Shared by classmates (${shared.length})</summary><div class="grid">${cards(shared,'No class listings yet.')}</div>${past.length?'<details><summary>Past dates</summary>'+past.map(card).join('')+'</details>':''}</details>
+ <section id="discover"><p role="status">Checking opportunity feeds…</p></section>`
+ const panel=$('#discover')
+ let feed
+ try{feed=await api('discover');if(!feed.items)throw Error()}catch{
+ panel.innerHTML='<p>Couldn’t load listings. <button class="link" data-page="Opportunities">Try again</button></p>';return
+ }
+ if(!panel.isConnected)return
+ const key='easychat.saved.'+state.author
+ let saved=new Set()
+ try{saved=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+ let limit=12
+ const select=(id,options)=>`<select aria-label="${options[0]}" id="${id}">${options.map((x,i)=>`<option value="${i?x:''}">${x}</option>`).join('')}</select>`
+ panel.innerHTML=`<div class="filters"><input id="query" type="search" aria-label="Search opportunities" placeholder="Search skills, company or location">
+ ${select('kind',['All types','Hackathon','Internship'])}${select('batch',['All eligibility','2029 listed','All years','Check eligibility'])}${select('pay',['All stipends','Paid','Unpaid','Not disclosed'])}
+ </div><div class="row"><label class="check"><input type="checkbox" id="saved">Saved on this device</label><label class="check"><input type="checkbox" id="urgent">Closing in 48 hours</label>
+ <small>Checked ${date(feed.at)} IST · Updates on visits every 6 hours</small></div>
+ ${feed.missing.length?`<p>Some feeds could not refresh (${esc(feed.missing.join(', '))}). Cached results may be up to 48 hours old.</p>`:''}
+ <div class="row results"><h3 id="total" aria-live="polite"></h3>${select('sort',['Best batch match','Deadline first'])}</div>
+ <div class="grid listings"></div><button class="link" id="more">Show more</button>`
+ function draw(){
+ const q=$('#query').value.toLowerCase().trim(),now=Date.now()
+ const rank=x=>$('#sort').value?0:({'2029 listed':0,'All years':1,'Check eligibility':2})[x.eligibility]
+ const rows=feed.items.filter(x=>(!x.end||x.end>now)&&(!$('#urgent').checked||(x.end&&x.end-now<=172800000))&&
+ (!$('#saved').checked||saved.has(x.url))&&(!$('#kind').value||$('#kind').value===x.type)&&
+ (!$('#batch').value||$('#batch').value===x.eligibility)&&(!$('#pay').value||$('#pay').value===x.pay)&&
+ [x.org,x.place,x.title,x.source,x.skills].join(' ').toLowerCase().includes(q))
+ .sort((a,b)=>rank(a)-rank(b)||(a.end||Infinity)-(b.end||Infinity))
+ $('#total').textContent=rows.length+' opportunities'
+ $('.listings').innerHTML=rows.slice(0,limit).map(x=>{
+ const deadline=x.source==='Devpost'?new Date(x.end).toLocaleDateString('en-IN',{timeZone:'UTC',dateStyle:'medium'}):x.end?date(x.end)+' IST':'See listing'
+ return `<article><div class="row"><span class="tag">${esc(x.type)}${x.pay?' · '+esc(x.pay):''}</span><button class="link" data-save="${esc(x.url)}" aria-pressed="${saved.has(x.url)}">${saved.has(x.url)?'★ Saved':'☆ Save'}</button></div>
+ <h3>${esc(x.title)}</h3><p>${esc(x.org)} · ${esc(x.place)}</p>
+ <strong class="${x.eligibility==='Check eligibility'?'verify':'match'}">${esc(x.eligibility)}</strong>
+ <p class="${x.end&&x.end-now<=172800000?'soon':''}">${x.source==='Devpost'?'Submit by':'Apply by'} ${deadline}</p>
+ <small>${esc(x.note)}</small><a class="button" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">View on ${esc(x.source)} ↗</a></article>`
+ }).join('')||'<p>No matching results. Try another filter or check back later.</p>'
+ $('#more').hidden=rows.length<=limit
+ }
+ panel.oninput=()=>{limit=12;draw()}
+ panel.onclick=e=>{
+ const url=e.target.dataset.save
+ if(url){
+ if(saved.has(url))saved.delete(url);else saved.add(url)
+ try{localStorage.setItem(key,JSON.stringify([...saved]))}catch{fail(Error('Device storage unavailable.'))}
+ draw()
+ }else if(e.target.id==='more'){limit+=12;draw()}
+ }
+ draw()
+}

@@ -31,6 +31,10 @@
     {
       "source": "/upload",
       "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/upload"
+    },
+    {
+      "source": "/discover",
+      "destination": "https://easychat-class-hub.willedknack64.chatgpt.site/discover"
     }
   ],
   "headers": [
